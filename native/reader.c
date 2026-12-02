@@ -90,13 +90,16 @@ int main(int argc,char **argv) {
     if(!login.port || port_scan[2]>1) return fatal("request",0);
     if(chdir(argv[1])) return fatal("load",0);
     /* Local SDK initialization options are not camera configuration writes. */
-    snprintf(path,sizeof(path),"%s/libcrypto.so.1.1",argv[1]);
+    const char *crypto_name="libcrypto.so.3", *ssl_name="libssl.so.3";
+    snprintf(path,sizeof(path),"%s/%s",argv[1],crypto_name);
+    if(access(path,R_OK)) { crypto_name="libcrypto.so.1.1"; ssl_name="libssl.so.1.1"; }
+    snprintf(path,sizeof(path),"%s/%s",argv[1],crypto_name);
     void *crypto=dlopen(path,RTLD_NOW|RTLD_GLOBAL);
-    snprintf(path,sizeof(path),"%s/libssl.so.1.1",argv[1]);
+    snprintf(path,sizeof(path),"%s/%s",argv[1],ssl_name);
     void *ssl=dlopen(path,RTLD_NOW|RTLD_GLOBAL);
     snprintf(path,sizeof(path),"%s/libhcnetsdk.so",argv[1]);
     void *sdk=dlopen(path,RTLD_NOW|RTLD_GLOBAL);
-    if(!sdk || !crypto || !ssl) { wipe(&login,sizeof(login)); return fatal("load",0); }
+    if(!sdk || !crypto || !ssl) { const char *error=dlerror(); if(error) fprintf(stderr,"SDK_LOAD_FAILURE: %s\n",error); wipe(&login,sizeof(login)); return fatal("load",0); }
     BOOL (*init)(void)=dlsym(sdk,"NET_DVR_Init");
     BOOL (*cleanup)(void)=dlsym(sdk,"NET_DVR_Cleanup");
     BOOL (*init_cfg)(DWORD,void*)=dlsym(sdk,"NET_DVR_SetSDKInitCfg");
@@ -110,8 +113,8 @@ int main(int argc,char **argv) {
     uint8_t component_path[384]={0};
     snprintf((char*)component_path,256,"%s/",argv[1]);
     init_cfg(2,component_path);
-    snprintf(path,sizeof(path),"%s/libcrypto.so.1.1",argv[1]); init_cfg(3,path);
-    snprintf(path,sizeof(path),"%s/libssl.so.1.1",argv[1]); init_cfg(4,path);
+    snprintf(path,sizeof(path),"%s/%s",argv[1],crypto_name); init_cfg(3,path);
+    snprintf(path,sizeof(path),"%s/%s",argv[1],ssl_name); init_cfg(4,path);
     if(!init()) return fatal("init",last_error());
     set_timeout(4000,1);
     uint8_t info[1024]={0}; LONG user=log_in(&login,info); wipe(&login,sizeof(login));
