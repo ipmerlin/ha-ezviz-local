@@ -32,7 +32,8 @@ class ValidationTests(unittest.TestCase):
     def test_rejects_bad_values_and_non_allowlisted_operations(self):
         for key, value in (("brightness", 100.1), ("brightness", float("nan")),
                            ("brightness", 101), ("exposure_limit", 0), ("wifi", 1),
-                           ("power_frequency", 55), ("white_balance", 3)):
+                           ("power_frequency", 55), ("white_balance", 3),
+                           ("white_balance", 2), ("gamma_mode", 1), ("wdr_mode", 2)):
             with self.assertRaises(ValueError):
                 controls.write_payload("a"*24, key, value)
 
@@ -47,6 +48,24 @@ class ValidationTests(unittest.TestCase):
 
 class WriteTests(unittest.IsolatedAsyncioTestCase):
     asyncSetUp = client_tests.ProcessTests.asyncSetUp
+
+    async def test_consecutive_writes_wait_for_firmware_settle(self):
+        identity = hashlib.sha256(b"TEST01").hexdigest()[:24]
+        processes = [FakeProcess(write_result()), FakeProcess(write_result())]
+        with patch.object(client_module.asyncio, "create_subprocess_exec", new=AsyncMock(side_effect=processes)), patch.object(client_module.asyncio, "sleep", new=AsyncMock()) as sleep:
+            await self.client.async_write(identity,"brightness",48)
+            await self.client.async_write(identity,"brightness",48)
+        sleep.assert_awaited_once()
+        self.assertGreater(sleep.await_args.args[0],0)
+        self.assertLessEqual(sleep.await_args.args[0],5)
+
+    async def test_disable_during_cooldown_does_not_send_a_queued_write(self):
+        self.client._last_write_finished = client_module.asyncio.get_running_loop().time()
+        async def disable(_): self.client._closed = True
+        with patch.object(client_module.asyncio, "create_subprocess_exec", new=AsyncMock()) as spawn, patch.object(client_module.asyncio, "sleep", new=disable):
+            with self.assertRaises(client_module.CameraUnavailable):
+                await self.client.async_write("a"*24,"brightness",48)
+        spawn.assert_not_awaited()
 
     async def test_background_read_never_scans_wifi(self):
         process = FakeProcess(snapshot())

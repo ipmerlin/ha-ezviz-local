@@ -17,10 +17,11 @@ SELECTS = {
     "day_night_mode": (7, {"day": 0, "night": 1, "auto": 2}),
     "mirror": (8, {"off": 0, "horizontal": 1, "vertical": 2, "both": 3}),
     "power_frequency": (9, {"50_hz": 50, "60_hz": 60}),
-    "white_balance": (10, {"auto_1": 1, "auto_2": 2, "outdoor": 4, "indoor": 5, "auto_tracking": 8, "auto": 13}),
-    "wdr_mode": (11, {"off": 0, "on": 1, "auto": 2}),
+    "wdr_mode": (11, {"off": 0, "on": 1}),
 }
-SWITCHES = {"smart_ir": 12, "gamma_mode": 13}
+SWITCHES = {"smart_ir": 12}
+# Hardware tests: both firmwares reject WB changes and silently ignore gamma.
+UNSUPPORTED_ENTITY_KEYS = {("select", "white_balance"), ("switch", "gamma_mode")}
 
 
 def write_payload(device_id: str, key: str, value: int) -> bytes:

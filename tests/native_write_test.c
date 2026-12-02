@@ -70,5 +70,6 @@ int main(void) {
     Setting field;
     assert(!setting(255,1,&field)); assert(!setting(9,55,&field));
     assert(!setting(10,3,&field)); assert(!setting(6,0,&field));
+    assert(!setting(10,1,&field)); assert(!setting(13,1,&field)); assert(!setting(11,2,&field));
     fclose(result_output); return 0;
 }

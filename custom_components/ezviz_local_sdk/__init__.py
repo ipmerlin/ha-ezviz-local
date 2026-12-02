@@ -15,7 +15,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .client import CameraAuthenticationError, CameraClient, CameraUnavailable, SdkUnavailable
 from .const import CONF_SDK_PATH, DEFAULT_SCAN_INTERVAL, DOMAIN, PLATFORMS
-from .controls import SUPPORTED_MODELS
+from .controls import SUPPORTED_MODELS, UNSUPPORTED_ENTITY_KEYS
 from .migration import migrate_identity
 
 _LOGGER = logging.getLogger(__name__)
@@ -65,6 +65,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await coordinator.async_config_entry_first_refresh()
         if coordinator.data["device_id"] != entry.unique_id:
             raise ConfigEntryNotReady("A different camera is using this address")
+        registry = er.async_get(hass)
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+            if any(entity.domain == domain and entity.unique_id.endswith("_" + key)
+                   for domain, key in UNSUPPORTED_ENTITY_KEYS):
+                # Keep IDs/history of prototype controls; don't expose false switches.
+                if entity.disabled_by is None:
+                    registry.async_update_entity(entity.entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION)
         entry.runtime_data = coordinator
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:

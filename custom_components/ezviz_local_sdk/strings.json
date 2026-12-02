@@ -156,32 +156,17 @@
           "60_hz": "60 hz"
         }
       },
-      "white_balance": {
-        "name": "White balance mode",
-        "state": {
-          "auto_1": "Auto 1",
-          "auto_2": "Auto 2",
-          "outdoor": "Outdoor",
-          "indoor": "Indoor",
-          "auto_tracking": "Auto tracking",
-          "auto": "Auto"
-        }
-      },
       "wdr_mode": {
         "name": "WDR mode",
         "state": {
           "off": "Off",
-          "on": "On",
-          "auto": "Auto"
+          "on": "On"
         }
       }
     },
     "switch": {
       "smart_ir": {
         "name": "Smart IR overexposure protection"
-      },
-      "gamma_mode": {
-        "name": "Gamma correction"
       }
     }
   }

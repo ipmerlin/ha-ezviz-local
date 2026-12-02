@@ -42,9 +42,10 @@ static int setting(unsigned id, uint32_t value, Setting *out) {
         {0,0,0,0,0}, {4,1,0,100,0}, {5,1,0,100,0}, {6,1,0,100,0},
         {7,1,0,100,0}, {12,1,0,100,0}, {32,4,20,1000000,0},
         {72,1,0,2,0}, {118,1,0,3,0}, {116,1,50,60,0},
-        {20,1,1,13,0}, {52,1,0,2,0}, {9,1,0,1,1}, {44,1,0,1,0}
+        {20,1,1,13,0}, {52,1,0,1,0}, {9,1,0,1,1}, {44,1,0,1,0}
     };
     if(!id || id>=sizeof(fields)/sizeof(fields[0])) return 0;
+    if(id==10 || id==13) return 0; /* Rejected/ignored on both tested models. */
     *out=fields[id];
     if(value<out->minimum || value>out->maximum) return 0;
     if(id==9 && value!=50 && value!=60) return 0;

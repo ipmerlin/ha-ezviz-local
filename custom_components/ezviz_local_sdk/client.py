@@ -81,6 +81,7 @@ class CameraClient:
         self._ap_cache: str | None = None
         self._last_scan = 0.0
         self._ssid: str | None = None
+        self._last_write_finished = 0.0
 
     async def async_read(self) -> dict[str, Any]:
         return await self._async_exchange()
@@ -97,6 +98,14 @@ class CameraClient:
             if self._closed:
                 raise CameraUnavailable("Reader is closed")
             loop = asyncio.get_running_loop()
+            if write is not None and self._last_write_finished:
+                # Old camera firmware can stall its A/V services under bursts.
+                # Keep the event loop responsive while serializing user actions.
+                delay = self._last_write_finished + 5 - loop.time()
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                if self._closed:
+                    raise CameraUnavailable("Reader is closed")
             # stat, resolve and libc detection can touch disk; keep them off HA's loop.
             command = await loop.run_in_executor(None, reader_command, self._sdk_path, self._helper_path)
             # GET 305 actively scans Wi-Fi and may disrupt old camera firmware.
@@ -128,6 +137,8 @@ class CameraClient:
                             pass
                         await self._process.wait()
                     self._process = None
+                if write is not None:
+                    self._last_write_finished = loop.time()
             # SDK stdout is not logged: vendor components may emit unsolicited text.
             lines = [line[len(MARKER):] for line in output.splitlines() if line.startswith(MARKER)]
             if not lines or len(lines[-1]) > 20000:
