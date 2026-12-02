@@ -94,4 +94,3 @@ python -m compileall -q custom_components
 ```
 
 MIT относится только к нашему коду. SDK производителя и glibc имеют отдельные лицензии.
-

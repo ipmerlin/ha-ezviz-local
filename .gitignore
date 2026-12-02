@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+dist/
+sdk/
+runtime/
+*.zip
+*.so*
+*.dll
+*.bin
+custom_components/ezviz_local_sdk/bin/*
+!custom_components/ezviz_local_sdk/bin/.gitkeep
+!custom_components/ezviz_local_sdk/bin/ezviz-sdk-reader
+build-command.txt

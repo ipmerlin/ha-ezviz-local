@@ -1,0 +1,2 @@
+* text=auto eol=lf
+custom_components/ezviz_local_sdk/bin/ezviz-sdk-reader -text

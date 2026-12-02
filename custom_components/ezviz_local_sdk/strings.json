@@ -1,0 +1,115 @@
+{
+  "title": "EZVIZ Local SDK",
+  "config": {
+    "step": {
+      "user": {
+        "title": "EZVIZ Local SDK",
+        "description": "Development build: read-only. Requires the vendor Linux SDK and a built compatibility package.",
+        "data": {
+          "host": "Camera address",
+          "port": "SDK port",
+          "username": "Username",
+          "password": "Password",
+          "sdk_path": "SDK library directory"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not read the camera.",
+      "invalid_auth": "The camera rejected the credentials.",
+      "sdk_unavailable": "SDK, native reader or compatibility libraries are missing or incompatible."
+    },
+    "abort": {
+      "already_configured": "This camera is already configured.",
+      "reauth_successful": "Credentials updated.",
+      "unique_id_mismatch": "A different camera was found at this address."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "brightness": {
+        "name": "Brightness"
+      },
+      "contrast": {
+        "name": "Contrast"
+      },
+      "sharpness": {
+        "name": "Sharpness"
+      },
+      "saturation": {
+        "name": "Saturation"
+      },
+      "gain": {
+        "name": "Gain (SDK value)"
+      },
+      "white_balance": {
+        "name": "White balance mode (SDK code)"
+      },
+      "exposure_mode": {
+        "name": "Exposure mode (SDK code)"
+      },
+      "exposure_limit": {
+        "name": "Maximum exposure time"
+      },
+      "gamma_mode": {
+        "name": "Gamma mode (SDK code)"
+      },
+      "wdr_mode": {
+        "name": "WDR mode (SDK code)"
+      },
+      "wdr_level": {
+        "name": "WDR level"
+      },
+      "day_night_mode": {
+        "name": "Day/night mode (SDK code)"
+      },
+      "backlight_mode": {
+        "name": "Backlight mode (SDK code)"
+      },
+      "noise_mode": {
+        "name": "Noise reduction mode (SDK code)"
+      },
+      "noise_level": {
+        "name": "Noise reduction level"
+      },
+      "power_frequency": {
+        "name": "Power frequency"
+      },
+      "mirror": {
+        "name": "Mirror mode (SDK code)"
+      },
+      "main_fps": {
+        "name": "Main stream frame rate"
+      },
+      "sub_fps": {
+        "name": "Substream frame rate"
+      },
+      "main_gop_seconds": {
+        "name": "Main stream keyframe interval"
+      },
+      "sub_gop_seconds": {
+        "name": "Substream keyframe interval"
+      },
+      "wifi_best_visible_signal": {
+        "name": "Strongest visible AP signal"
+      },
+      "firmware": {
+        "name": "Firmware"
+      }
+    },
+    "binary_sensor": {
+      "wifi_connected": {
+        "name": "Wi-Fi connection"
+      },
+      "smart_ir": {
+        "name": "Smart IR overexposure protection"
+      }
+    }
+  }
+}

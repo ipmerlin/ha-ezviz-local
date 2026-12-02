@@ -1,0 +1,115 @@
+{
+  "title": "EZVIZ Local SDK",
+  "config": {
+    "step": {
+      "user": {
+        "title": "EZVIZ Local SDK",
+        "description": "Тестовая версия: только чтение. Нужны Linux SDK производителя и собранный пакет совместимости.",
+        "data": {
+          "host": "IP-адрес камеры",
+          "port": "Порт SDK",
+          "username": "Логин",
+          "password": "Пароль",
+          "sdk_path": "Каталог библиотек SDK"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Повторный вход",
+        "data": {
+          "password": "Пароль"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Не удалось прочитать камеру.",
+      "invalid_auth": "Камера отклонила учётные данные.",
+      "sdk_unavailable": "SDK, нативный модуль или библиотеки совместимости отсутствуют либо несовместимы."
+    },
+    "abort": {
+      "already_configured": "Камера уже добавлена.",
+      "reauth_successful": "Учётные данные обновлены.",
+      "unique_id_mismatch": "По этому адресу найдена другая камера."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "brightness": {
+        "name": "Яркость"
+      },
+      "contrast": {
+        "name": "Контраст"
+      },
+      "sharpness": {
+        "name": "Резкость"
+      },
+      "saturation": {
+        "name": "Насыщенность"
+      },
+      "gain": {
+        "name": "Усиление (значение SDK)"
+      },
+      "white_balance": {
+        "name": "Баланс белого (код SDK)"
+      },
+      "exposure_mode": {
+        "name": "Экспозиция (код SDK)"
+      },
+      "exposure_limit": {
+        "name": "Максимальная выдержка"
+      },
+      "gamma_mode": {
+        "name": "Гамма (код SDK)"
+      },
+      "wdr_mode": {
+        "name": "WDR (код SDK)"
+      },
+      "wdr_level": {
+        "name": "Уровень WDR"
+      },
+      "day_night_mode": {
+        "name": "День/ночь (код SDK)"
+      },
+      "backlight_mode": {
+        "name": "Встречный свет (код SDK)"
+      },
+      "noise_mode": {
+        "name": "Шумоподавление (код SDK)"
+      },
+      "noise_level": {
+        "name": "Уровень шумоподавления"
+      },
+      "power_frequency": {
+        "name": "Частота освещения"
+      },
+      "mirror": {
+        "name": "Зеркальное отражение (код SDK)"
+      },
+      "main_fps": {
+        "name": "Частота основного потока"
+      },
+      "sub_fps": {
+        "name": "Частота дополнительного потока"
+      },
+      "main_gop_seconds": {
+        "name": "Ключевые кадры основного потока"
+      },
+      "sub_gop_seconds": {
+        "name": "Ключевые кадры дополнительного потока"
+      },
+      "wifi_best_visible_signal": {
+        "name": "Сигнал самой сильной видимой точки"
+      },
+      "firmware": {
+        "name": "Прошивка"
+      }
+    },
+    "binary_sensor": {
+      "wifi_connected": {
+        "name": "Подключение Wi-Fi"
+      },
+      "smart_ir": {
+        "name": "Smart IR: защита от пересвета"
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "domain": "ezviz_local_sdk",
+  "name": "EZVIZ Local SDK",
+  "version": "0.1.0-dev.1",
+  "config_flow": true,
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "codeowners": ["@ipmerlin"],
+  "documentation": "https://github.com/ipmerlin/ha-ezviz-local",
+  "issue_tracker": "https://github.com/ipmerlin/ha-ezviz-local/issues"
+}
