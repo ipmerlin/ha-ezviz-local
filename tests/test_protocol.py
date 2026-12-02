@@ -18,7 +18,8 @@ def encoded(data):
 
 def snapshot():
     device = bytearray(180)
-    device[36:42] = b"TEST01"
+    struct.pack_into("<II", device, 36, 1, 1)
+    device[44:50] = b"TEST01"
     device[140:145] = b"CV216"
     struct.pack_into("<I", device, 92, 0x05010008)
     image = bytearray(152)
@@ -46,6 +47,16 @@ def snapshot():
 
 
 class DecoderTests(unittest.TestCase):
+    def test_two_cameras_with_same_dvr_id_have_distinct_stable_identity(self):
+        import hashlib
+        first = snapshot()
+        other = snapshot()
+        device = bytearray(base64.b64decode(other["configs"]["device"]))
+        device[44:50] = b"TEST02"
+        other["configs"]["device"] = encoded(device)
+        self.assertEqual(protocol.decode_snapshot(first)["device_id"], hashlib.sha256(b"TEST01").hexdigest()[:24])
+        self.assertNotEqual(protocol.decode_snapshot(first)["device_id"], protocol.decode_snapshot(other)["device_id"])
+
     def test_known_camera_layout_and_units(self):
         data = protocol.decode_snapshot(snapshot())
         self.assertEqual(data["firmware"], "5.1.8")

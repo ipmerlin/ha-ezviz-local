@@ -13,13 +13,13 @@ static uint8_t current_image[152], baseline[152];
 static int sets, gets, mode;
 static DWORD test_error(void) { return 23; }
 static unsigned char *test_sha(const unsigned char *p,size_t n,unsigned char *out) {
-    (void)p; (void)n; memset(out,1,32); return out;
+    assert(n==4 && !memcmp(p,"TEST",4)); memset(out,1,32); return out;
 }
 static BOOL test_get(LONG user,DWORD command,LONG channel,void *out,DWORD size,DWORD *returned) {
     (void)user; assert(channel==-1);
     if(command==1100) {
         assert(size==180); memset(out,0,size);
-        memcpy((char*)out+36,"TEST",4);
+        memcpy((char*)out+44,"TEST",4);
         const char *model=mode==2?"OTHER":mode==7?"CS-CV206-B0-31WFR":"CS-CV216-A0-31WFR";
         memcpy((char*)out+140,model,strlen(model)+1);
     } else {

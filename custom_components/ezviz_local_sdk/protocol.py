@@ -60,7 +60,8 @@ def decode_snapshot(payload: dict[str, Any]) -> dict[str, Any]:
     device = _blob(configs, "device", 164, 180)
     if device is None:
         raise ProtocolError("Device identity unavailable")
-    serial = device[36:84].split(b"\0", 1)[0]
+    # dwDVRID and dwRecycleRecord occupy bytes 36..43, before the serial.
+    serial = device[44:92].split(b"\0", 1)[0]
     if not serial:
         raise ProtocolError("Device serial number unavailable")
     result["device_id"] = hashlib.sha256(serial).hexdigest()[:24]

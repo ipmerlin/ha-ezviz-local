@@ -74,7 +74,7 @@ static int apply_setting(LONG user,void *sdk,void *crypto,const char *identity,
         return fatal("write_identity",last_error());
     if(strncmp((char*)device+140,"CS-CV216-A0-31WFR",24) &&
        strncmp((char*)device+140,"CS-CV206-B0-31WFR",24)) return fatal("write_model",0);
-    sha256(device+36,strnlen((char*)device+36,48),digest);
+    sha256(device+44,strnlen((char*)device+44,48),digest);
     char fingerprint[25];
     for(unsigned i=0;i<12;i++) snprintf(fingerprint+i*2,3,"%02x",digest[i]);
     if(memcmp(fingerprint,identity,24)) return fatal("write_identity",0);

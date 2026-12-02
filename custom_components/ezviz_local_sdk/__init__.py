@@ -11,10 +11,12 @@ from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNA
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from .client import CameraAuthenticationError, CameraClient, CameraUnavailable, SdkUnavailable
 from .const import CONF_SDK_PATH, DEFAULT_SCAN_INTERVAL, DOMAIN, PLATFORMS
 from .controls import SUPPORTED_MODELS
+from .migration import migrate_identity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -51,7 +53,7 @@ class CameraCoordinator(DataUpdateCoordinator):
         except (CameraUnavailable, SdkUnavailable, ValueError) as err:
             # Never keep an optimistic state after timeout or partial success.
             await self.async_request_refresh()
-            raise HomeAssistantError(str(err)) from err
+            raise HomeAssistantError(f"{key}={value}: {err}") from err
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -76,3 +78,21 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await entry.runtime_data.client.async_close()
         return True
     return False
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if entry.version > 2:
+        return False
+    if entry.version == 2:
+        return True
+    client = CameraClient(entry.data[CONF_HOST], entry.data[CONF_PORT],
+        entry.data[CONF_USERNAME], entry.data[CONF_PASSWORD], entry.data[CONF_SDK_PATH])
+    try:
+        snapshot = await client.async_read()
+        migrate_identity(hass, entry, snapshot["device_id"], er.async_get(hass), dr.async_get(hass))
+    except (CameraUnavailable, SdkUnavailable, ValueError):
+        _LOGGER.error("Could not migrate camera identity; check camera connectivity and reload integration")
+        return False
+    finally:
+        await client.async_close()
+    return True
