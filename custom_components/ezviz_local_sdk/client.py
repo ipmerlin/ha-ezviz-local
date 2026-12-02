@@ -12,6 +12,7 @@ import struct
 from typing import Any
 
 from .protocol import ProtocolError, decode_snapshot
+from .controls import SUPPORTED_MODELS, write_payload
 
 MARKER = b"EZVIZ_RESULT "
 
@@ -26,6 +27,10 @@ class CameraUnavailable(Exception):
 
 class CameraAuthenticationError(CameraUnavailable):
     """The camera rejected the supplied credentials."""
+
+
+class CameraWriteError(CameraUnavailable):
+    """Write was rejected or could not be verified; refresh actual state."""
 
 
 def build_request(host: str, port: int, username: str, password: str, scan: bool) -> bytes:
@@ -78,14 +83,28 @@ class CameraClient:
         self._ssid: str | None = None
 
     async def async_read(self) -> dict[str, Any]:
+        return await self._async_exchange()
+
+    async def async_write(self, device_id: str, key: str, value: int) -> dict[str, Any]:
+        payload = write_payload(device_id, key, value)
+        fresh = await self._async_exchange(payload)
+        if fresh["device_id"] != device_id or fresh["model"] not in SUPPORTED_MODELS or fresh["values"].get(key) != value:
+            raise CameraWriteError("Camera write readback did not match; actual settings may have changed")
+        return fresh
+
+    async def _async_exchange(self, write: bytes | None = None) -> dict[str, Any]:
         async with self._lock:
             if self._closed:
                 raise CameraUnavailable("Reader is closed")
             loop = asyncio.get_running_loop()
             # stat, resolve and libc detection can touch disk; keep them off HA's loop.
             command = await loop.run_in_executor(None, reader_command, self._sdk_path, self._helper_path)
-            scan = not self._last_scan or loop.time() - self._last_scan >= 300
+            # GET 305 actively scans Wi-Fi and may disrupt old camera firmware.
+            # Background polling and image writes must never initiate a scan.
+            scan = False
             request = build_request(self.host, self.port, self._username, self._password, scan)
+            if write is not None:
+                request = b"EZV2" + request[4:] + write
             environment = os.environ.copy()
             # Avoid process-wide linker changes to Home Assistant.
             environment["LD_LIBRARY_PATH"] = os.pathsep.join((str(self._sdk_path), str(self._sdk_path / "HCNetSDKCom")))
@@ -96,7 +115,7 @@ class CameraClient:
                 )
                 output, _ = await asyncio.wait_for(self._process.communicate(request), timeout=45)
             except asyncio.TimeoutError as err:
-                raise CameraUnavailable("SDK read timed out") from err
+                raise CameraUnavailable("SDK operation timed out; refresh camera state") from err
             except OSError as err:
                 raise SdkUnavailable("SDK reader could not start") from err
             finally:
@@ -123,7 +142,11 @@ class CameraClient:
                         raise CameraAuthenticationError("Camera authentication failed")
                     if payload["fatal"] in ("load", "symbols", "init"):
                         raise SdkUnavailable("SDK initialization failed")
+                    if write is not None:
+                        raise CameraWriteError(f"Camera write failed ({payload['fatal']}, SDK {code}); refresh actual settings")
                     raise CameraUnavailable("Camera read failed")
+                if write is not None and payload.get("write", {}).get("verified") is not True:
+                    raise CameraWriteError("Camera write was not verified")
                 configs = payload.get("configs", {})
                 fresh = decode_snapshot(payload)
                 if fresh.get("ssid") != self._ssid:

@@ -4,6 +4,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
+from .controls import SUPPORTED_MODELS
 
 
 class CameraEntity(CoordinatorEntity):
@@ -22,3 +23,12 @@ class CameraEntity(CoordinatorEntity):
     @property
     def available(self):
         return super().available and self.coordinator.data["values"].get(self.key) is not None
+
+
+class CameraControl(CameraEntity):
+    @property
+    def available(self):
+        return super().available and self.coordinator.data["model"] in SUPPORTED_MODELS
+
+    async def async_write(self, value):
+        await self.coordinator.async_write_setting(self.key, value)

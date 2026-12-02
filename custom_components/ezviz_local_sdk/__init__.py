@@ -1,18 +1,20 @@
-"""Local, read-only camera configuration through Hikvision's SDK."""
+"""Local camera configuration through an isolated Hikvision SDK worker."""
 
 from __future__ import annotations
 
 from datetime import timedelta
+import asyncio
 import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import CameraAuthenticationError, CameraClient, CameraUnavailable, SdkUnavailable
 from .const import CONF_SDK_PATH, DEFAULT_SCAN_INTERVAL, DOMAIN, PLATFORMS
+from .controls import SUPPORTED_MODELS
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -24,14 +26,32 @@ class CameraCoordinator(DataUpdateCoordinator):
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN,
                          update_interval=timedelta(seconds=DEFAULT_SCAN_INTERVAL))
         self.client = client
+        self._operation_lock = asyncio.Lock()
+        self._device_id = entry.unique_id
 
     async def _async_update_data(self):
         try:
-            return await self.client.async_read()
+            async with self._operation_lock:
+                data = await self.client.async_read()
+                if data["device_id"] != self._device_id:
+                    raise CameraUnavailable("A different camera is using this address")
+                return data
         except CameraAuthenticationError as err:
             raise ConfigEntryAuthFailed("Camera authentication failed") from err
         except (CameraUnavailable, SdkUnavailable) as err:
             raise UpdateFailed(str(err)) from err
+
+    async def async_write_setting(self, key, value):
+        if self.data["model"] not in SUPPORTED_MODELS:
+            raise HomeAssistantError("Writing is supported only for validated CV216/CV206 models")
+        try:
+            async with self._operation_lock:
+                data = await self.client.async_write(self._device_id, key, value)
+                self.async_set_updated_data(data)
+        except (CameraUnavailable, SdkUnavailable, ValueError) as err:
+            # Never keep an optimistic state after timeout or partial success.
+            await self.async_request_refresh()
+            raise HomeAssistantError(str(err)) from err
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

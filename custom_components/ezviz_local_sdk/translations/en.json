@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "EZVIZ Local SDK",
-        "description": "Development build: read-only. Requires the vendor Linux SDK and a built compatibility package.",
+        "description": "Local settings and image controls. Requires the vendor Linux SDK and compatibility runtime.",
         "data": {
           "host": "Camera address",
           "port": "SDK port",
@@ -109,6 +109,79 @@
       },
       "smart_ir": {
         "name": "Smart IR overexposure protection"
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Brightness"
+      },
+      "contrast": {
+        "name": "Contrast"
+      },
+      "sharpness": {
+        "name": "Sharpness"
+      },
+      "saturation": {
+        "name": "Saturation"
+      },
+      "gain": {
+        "name": "Gain (SDK value)"
+      },
+      "exposure_limit": {
+        "name": "Maximum exposure time"
+      }
+    },
+    "select": {
+      "day_night_mode": {
+        "name": "Day/night mode",
+        "state": {
+          "day": "Day",
+          "night": "Night",
+          "auto": "Auto"
+        }
+      },
+      "mirror": {
+        "name": "Mirror mode",
+        "state": {
+          "off": "Off",
+          "horizontal": "Horizontal",
+          "vertical": "Vertical",
+          "both": "Both"
+        }
+      },
+      "power_frequency": {
+        "name": "Power frequency",
+        "state": {
+          "50_hz": "50 hz",
+          "60_hz": "60 hz"
+        }
+      },
+      "white_balance": {
+        "name": "White balance mode",
+        "state": {
+          "auto_1": "Auto 1",
+          "auto_2": "Auto 2",
+          "outdoor": "Outdoor",
+          "indoor": "Indoor",
+          "auto_tracking": "Auto tracking",
+          "auto": "Auto"
+        }
+      },
+      "wdr_mode": {
+        "name": "WDR mode",
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "auto": "Auto"
+        }
+      }
+    },
+    "switch": {
+      "smart_ir": {
+        "name": "Smart IR overexposure protection"
+      },
+      "gamma_mode": {
+        "name": "Gamma correction"
       }
     }
   }
