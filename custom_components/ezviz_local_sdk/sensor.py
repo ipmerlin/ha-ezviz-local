@@ -1,9 +1,10 @@
 """Read-only camera settings and explicitly labelled Wi-Fi scan diagnostics."""
 
-from homeassistant.components.sensor import SensorEntity
+from homeassistant.components.sensor import SensorEntity, SensorDeviceClass
 from homeassistant.const import EntityCategory
 
 from .entity import CameraEntity
+from .event_entity import LocalAlarmSensor
 
 SENSORS = {
     "brightness": ("mdi:brightness-6", None),
@@ -34,6 +35,9 @@ SENSORS = {
 
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities(CameraSettingSensor(entry.runtime_data, key) for key in SENSORS)
+    async_add_entities(CameraMetadataSensor(entry.runtime_data, key) for key in ("local_address", "last_sdk_success"))
+    async_add_entities(LocalAlarmSensor(entry.runtime_data, key) for key in
+                       ("local_alarm_code", "local_alarm_name", "local_alarm_time"))
 
 
 class CameraSettingSensor(CameraEntity, SensorEntity):
@@ -54,3 +58,23 @@ class CameraSettingSensor(CameraEntity, SensorEntity):
             return {"matching_access_points": self.coordinator.data.get("wifi_candidates", []),
                     "measurement": "Strongest visible AP with configured SSID; associated AP not identified"}
         return None
+
+
+class CameraMetadataSensor(CameraEntity, SensorEntity):
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator, key):
+        super().__init__(coordinator, key)
+        self._attr_translation_key = key
+        if key == "last_sdk_success":
+            self._attr_device_class = SensorDeviceClass.TIMESTAMP
+        else:
+            self._attr_icon = "mdi:ip-network"
+
+    @property
+    def available(self):
+        return True
+
+    @property
+    def native_value(self):
+        return self.coordinator.client.host if self.key == "local_address" else self.coordinator.last_success

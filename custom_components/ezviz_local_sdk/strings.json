@@ -101,6 +101,38 @@
       },
       "firmware": {
         "name": "Firmware"
+      },
+      "local_address": {
+        "name": "Local connection address"
+      },
+      "last_sdk_success": {
+        "name": "Last successful SDK poll"
+      },
+      "local_alarm_code": {
+        "name": "Last local SDK alarm code"
+      },
+      "local_alarm_name": {
+        "name": "Last local SDK alarm",
+        "state": {
+          "alarm_input": "Alarm input",
+          "disk_full": "Disk full",
+          "video_lost": "Video lost",
+          "motion": "Motion",
+          "disk_unformatted": "Disk unformatted",
+          "disk_error": "Disk error",
+          "tampering": "Tampering",
+          "video_standard": "Video standard error",
+          "illegal_operation": "Illegal operation",
+          "video_exception": "Video exception",
+          "record_exception": "Recording exception",
+          "audio_lost": "Audio lost",
+          "battery_low": "Low battery",
+          "sd_missing": "SD card missing",
+          "other_alarm": "Other SDK alarm"
+        }
+      },
+      "local_alarm_time": {
+        "name": "Local SDK alarm receipt time"
       }
     },
     "binary_sensor": {
@@ -109,6 +141,15 @@
       },
       "smart_ir": {
         "name": "Smart IR overexposure protection"
+      },
+      "sdk_connected": {
+        "name": "Last SDK poll successful"
+      },
+      "local_event_connection": {
+        "name": "Local SDK alarm subscription"
+      },
+      "local_motion_recent": {
+        "name": "SDK motion event within 30 seconds"
       }
     },
     "number": {
@@ -167,6 +208,17 @@
     "switch": {
       "smart_ir": {
         "name": "Smart IR overexposure protection"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Local SDK events",
+        "description": "Experimental local alarm subscription in an isolated SDK process. Subscription was checked on C3C/C2C; reception of a real motion event is not yet verified. Motion reports an SDK event within the last 30 seconds. Cloud alarms, IR lamp and sleep are not controlled here.",
+        "data": {
+          "local_events": "Receive local SDK events (experimental)"
+        }
       }
     }
   }

@@ -6,6 +6,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_PORT, CONF_USERNAME
 from homeassistant.helpers import selector
+from homeassistant.core import callback
 
 from .client import CameraAuthenticationError, CameraClient, CameraUnavailable, SdkUnavailable
 from .const import CONF_SDK_PATH, DEFAULT_PORT, DOMAIN
@@ -13,6 +14,11 @@ from .const import CONF_SDK_PATH, DEFAULT_PORT, DOMAIN
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 2
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return OptionsFlow()
 
     async def async_step_user(self, user_input=None):
         errors = {}
@@ -70,3 +76,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="reauth_confirm", data_schema=vol.Schema({
             vol.Required(CONF_PASSWORD): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
         }), errors=errors)
+
+
+class OptionsFlow(config_entries.OptionsFlow):
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Optional("local_events", default=self.config_entry.options.get("local_events", False)): bool,
+        }))

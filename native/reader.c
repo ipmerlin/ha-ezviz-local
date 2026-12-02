@@ -143,25 +143,32 @@ static void config(LONG user,const char *name,DWORD command,LONG channel,DWORD s
     encode(buffer,returned); putchar('"'); wipe(buffer,sizeof(buffer));
 }
 
+#include "events.h"
+
 int main(int argc,char **argv) {
     int result_fd=dup(STDOUT_FILENO);
     if(result_fd<0 || !(result_output=fdopen(result_fd,"w"))) return 2;
     if(dup2(STDERR_FILENO,STDOUT_FILENO)<0) return 2;
     char magic[4], path[1024], identity[24]; uint8_t port_scan[3], write_data[5]; Login login={0};
     if(argc!=2 || strlen(argv[1])>240) return fatal("request",0);
-    if(!read_exact(magic,4) || (memcmp(magic,"EZV1",4) && memcmp(magic,"EZV2",4)) || !read_exact(port_scan,3)
+    if(!read_exact(magic,4) || (memcmp(magic,"EZV1",4) && memcmp(magic,"EZV2",4) && memcmp(magic,"EZV3",4)) || !read_exact(port_scan,3)
        || !read_field(login.address,sizeof(login.address))
        || !read_field(login.username,sizeof(login.username))
        || !read_field(login.password,sizeof(login.password))) return fatal("request",0);
     login.port=(uint16_t)(port_scan[0]|((uint16_t)port_scan[1]<<8));
     if(!login.port || port_scan[2]>1) return fatal("request",0);
-    int writing=!memcmp(magic,"EZV2",4), changed=0;
+    int writing=!memcmp(magic,"EZV2",4), listening=!memcmp(magic,"EZV3",4), changed=0;
     uint32_t write_value=0;
     if(writing) {
         Setting field;
         if(!read_exact(identity,24) || !read_exact(write_data,5)) return fatal("write_request",0);
         memcpy(&write_value,write_data+1,4);
         if(!setting(write_data[0],write_value,&field) || port_scan[2]) return fatal("write_request",0);
+    }
+    if(listening) {
+        if(port_scan[2] || !read_exact(identity,24)) return fatal("request",0);
+        for(unsigned i=0;i<24;i++) if(!((identity[i]>='0' && identity[i]<='9') || (identity[i]>='a' && identity[i]<='f')))
+            return fatal("request",0);
     }
     if(fgetc(stdin)!=EOF) return fatal("request",0);
     if(chdir(argv[1])) return fatal("load",0);
@@ -195,6 +202,10 @@ int main(int argc,char **argv) {
     set_timeout(4000,1);
     uint8_t info[1024]={0}; LONG user=log_in(&login,info); wipe(&login,sizeof(login));
     if(user<0) { DWORD code=last_error(); cleanup(); return fatal("login",code); }
+    if(listening) {
+        int result=listen_events(user,sdk,crypto,identity);
+        log_out(user); cleanup(); return result;
+    }
     LONG channel=info[53]?info[53]:1;
     if(writing && apply_setting(user,sdk,crypto,identity,write_data[0],write_value,&changed)) {
         log_out(user); cleanup(); return 1;

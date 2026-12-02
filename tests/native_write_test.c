@@ -71,5 +71,12 @@ int main(void) {
     assert(!setting(255,1,&field)); assert(!setting(9,55,&field));
     assert(!setting(10,3,&field)); assert(!setting(6,0,&field));
     assert(!setting(10,1,&field)); assert(!setting(13,1,&field)); assert(!setting(11,2,&field));
+    char alarm_payload[64]={0}; DWORD alarm_type=3;
+    memcpy(alarm_payload,&alarm_type,4); memcpy(alarm_payload+4,"private-sdk-payload",19);
+    events_callback(0x4000,NULL,alarm_payload,sizeof(alarm_payload),NULL);
+    fflush(result_output); rewind(result_output);
+    char output[8192]={0}; fread(output,1,sizeof(output)-1,result_output);
+    assert(strstr(output,"\"kind\":\"alarm\",\"command\":16384,\"alarm_type\":3"));
+    assert(!strstr(output,"private-sdk-payload"));
     fclose(result_output); return 0;
 }

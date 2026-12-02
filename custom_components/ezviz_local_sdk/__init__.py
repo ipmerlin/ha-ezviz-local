@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import asyncio
 import logging
 
@@ -17,6 +17,7 @@ from .client import CameraAuthenticationError, CameraClient, CameraUnavailable, 
 from .const import CONF_SDK_PATH, DEFAULT_SCAN_INTERVAL, DOMAIN, PLATFORMS
 from .controls import SUPPORTED_MODELS, UNSUPPORTED_ENTITY_KEYS
 from .migration import migrate_identity
+from .events import LocalEventCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,17 +31,26 @@ class CameraCoordinator(DataUpdateCoordinator):
         self.client = client
         self._operation_lock = asyncio.Lock()
         self._device_id = entry.unique_id
+        self.last_attempt = None
+        self.last_success = None
+        self.last_error = None
+        self.events = None
 
     async def _async_update_data(self):
         try:
             async with self._operation_lock:
+                self.last_attempt = datetime.now(timezone.utc)
                 data = await self.client.async_read()
                 if data["device_id"] != self._device_id:
                     raise CameraUnavailable("A different camera is using this address")
+                self.last_success = datetime.now(timezone.utc)
+                self.last_error = None
                 return data
         except CameraAuthenticationError as err:
+            self.last_error = "authentication_failed"
             raise ConfigEntryAuthFailed("Camera authentication failed") from err
         except (CameraUnavailable, SdkUnavailable) as err:
+            self.last_error = "camera_unavailable" if isinstance(err, CameraUnavailable) else "sdk_unavailable"
             raise UpdateFailed(str(err)) from err
 
     async def async_write_setting(self, key, value):
@@ -48,7 +58,10 @@ class CameraCoordinator(DataUpdateCoordinator):
             raise HomeAssistantError("Writing is supported only for validated CV216/CV206 models")
         try:
             async with self._operation_lock:
+                self.last_attempt = datetime.now(timezone.utc)
                 data = await self.client.async_write(self._device_id, key, value)
+                self.last_success = datetime.now(timezone.utc)
+                self.last_error = None
                 self.async_set_updated_data(data)
         except (CameraUnavailable, SdkUnavailable, ValueError) as err:
             # Never keep an optimistic state after timeout or partial success.
@@ -73,8 +86,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 if entity.disabled_by is None:
                     registry.async_update_entity(entity.entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION)
         entry.runtime_data = coordinator
+        coordinator.events = LocalEventCoordinator(hass, entry, coordinator.data)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     except BaseException:
+        if coordinator.events:
+            await coordinator.events.close()
         await client.async_close()
         raise
     return True
@@ -82,9 +99,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        await entry.runtime_data.events.close()
         await entry.runtime_data.client.async_close()
         return True
     return False
+
+
+async def _async_options_updated(hass, entry):
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
